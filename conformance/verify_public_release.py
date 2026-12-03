@@ -14,6 +14,7 @@ TRUST = ROOT / "attestation" / "TRUST_POLICY.json"
 
 NON_PAYLOAD_FILES = {
     "README.md",
+    "AGENTS.md",
     "LICENSE",
     "VERSION",
     "START_HERE.txt",
