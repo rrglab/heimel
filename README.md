@@ -1,12 +1,15 @@
 # HEIMEL
 
+**Reference mirror.** The canonical, signed v0.2.0 is released by [Heimel-open/Heimel-](https://github.com/Heimel-open/Heimel-/releases/tag/v0.2.0). This rrglab repository is not a second signed release.
+
 ## Start here
 
 Check whether a specific software action is authorized at the time it takes effect. This repository provides the public contract, reference implementation and verification suite. Requires Git, Python 3 and OpenSSL.
 
 ```sh
-git clone https://github.com/rrglab/heimel.git
+git clone --branch v0.2.0 https://github.com/Heimel-open/Heimel-.git heimel
 cd heimel
+test "$(git rev-parse HEAD)" = 456e16935ac2cf0b4f47bc1343b5663cad240dea
 python3 conformance/verify_public_release.py
 python3 conformance/run_conformance.py --adapter "python3 reference/adapter.py" --implementation "heimel-public-reference-adapter/0.2.0" --configuration-digest dce8fdff9757e9092583d45b7d3a8f2b139532d838332fcc974e84a971e4a870
 ```
