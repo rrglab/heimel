@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HEIMEL Authorisation-Evolution Verification — Steps 1–3 (Avdekk, Sammenstill, Test)</title>
+<style>
+  body { font-family: Georgia, 'Times New Roman', serif; color: #000; background: #fff;
+         max-width: 880px; margin: 2em auto; padding: 0 1.2em; line-height: 1.25; font-size: 16px; }
+  h1 { font-size: 1.55em; line-height: 1.15; margin-bottom: 0.2em; }
+  h2 { font-size: 1.25em; margin-top: 1.6em; border-bottom: 1px solid #000; padding-bottom: 0.15em; }
+  h3 { font-size: 1.08em; margin-top: 1.3em; }
+  p, li { line-height: 1.25; }
+  table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 0.92em; }
+  th, td { border: 1px solid #666; padding: 0.3em 0.5em; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  code, pre { font-family: 'DejaVu Sans Mono', Consolas, monospace; font-size: 0.88em; }
+  pre { background: #f4f4f4; border: 1px solid #bbb; padding: 0.7em; overflow-x: auto; line-height: 1.3; }
+  .status { border: 2px solid #000; padding: 0.7em 1em; margin: 1em 0; }
+  .counter { background: #fdf0f0; }
+  .small { font-size: 0.88em; }
+</style>
+</head>
+<body>
+
+<h1>HEIMEL Authorisation-Evolution Verification</h1>
+<p><strong>Steps 1–3: Avdekk (map), Sammenstill (assemble expectations), Test kjør (AuthDiff run)</strong></p>
+
+<div class="status">
+<p><strong>Status: EXPERIMENTAL, INVESTIGATIVE. No implementation changes were made.</strong>
+All test code lives in <code>~/workspace/heimel-authdiff-2026-12-22/</code> and only imports and reads the existing implementation.</p>
+<p><strong>Object under test (per njål's steering correction, 2026-12-22 09:45 CET):</strong> the whole solution is the implementation inside <code>valo-platform</code>; the public HEIMEL track is the narrow public surface only. This report maps both where they differ, and tests the platform implementation.</p>
+<p><strong>Provenance:</strong> canonical repository <code>nsolland/valo-platform</code> at HEAD <code>37ee5db60bfef64d3bcdaccf43aa1100223e1413</code>, read through the GitHub connector as nsolland. Every module executed below was verified byte-identical to canonical by git blob SHA (table in section 1.3). The test run executed the verified snapshot at <code>~/workspace/visa-qual/repos/valo-platform</code>. Run date: 2026-12-22.</p>
+</div>
+
+<h2>0. Result in brief</h2>
+<p>35 AuthDiff sequences were run against the implementation's own entry points. Effective rights before and after every transition were computed by the implementation itself (<code>validate_edge</code>, <code>get_effective_authority</code>, <code>project_status</code>, <code>permits</code>, the permit builder, the execution gate), never by a reimplementation.</p>
+<p><strong>Invariant 1 (delegation narrows, never widens): HOLDS</strong> in every mechanism tested. All widening attempts (scope, authority level, weakened conditions, MODIFY-to-ALLOW expansion, widened constraints, temporal widening) were rejected; post-hoc mutation of a signed delegation edge was detected.</p>
+<p><strong>Invariant 2 (revoked rights cannot resurrect through a policy change): FALSIFIED at mechanism level on the permit-status plane.</strong> One full counterexample was produced (sequence T2.5, quoted in full in section 4.2): a permit that projects REVOKED under one issuer-signed status artifact projects LIVE under a later, fresh, correctly signed status artifact that omits <code>revoked_at</code>, because <code>project_status</code> consults no monotonic revocation registry. The invariant holds inside the delegation graph and on the ratified-policy plane.</p>
+<p><strong>Invariant 3 (new information cannot generate new authority): HOLDS</strong> in the authority-snapshot mechanism. One scoped observation on the legacy gate path (T5.3): a locally constructed, unsigned <code>GovernanceClearance</code> was accepted by <code>ExecutionGate.authorize_commit</code> with default validators (reason <code>CLEARANCE_VALID</code>). The module's own docstring states that this path is internal migration/tests and that local model construction is not evidence of REHT issuance; the authoritative entry, <code>authorize_signed_commit</code>, failed closed in both gate tests. The observation is reported exactly as observed, with that scoping, neither inflated nor hidden.</p>
+<p><strong>Invariant 4 (expansion requires an independent, valid authorisation from the right authority): HOLDS</strong> in the clearance verifier and the permit builder (unknown issuer, wrong role, revoked issuer, attacker key and post-signing tampering all rejected; the valid authorisation accepted). <strong>One mechanism-level counterexample inside the delegation graph</strong> (T4.1, quoted in full in section 4.4): a caller-declared "human" node mints a root delegation at authority level 5 with arbitrary scope, and the graph's own validation accepts it, because root creation is unanchored. The platform's own text scopes this mechanism as lineage evidence, not the authority boundary, and disables its routes under a production profile; the counterexample and the scoping are both part of the result.</p>
+
+<h2>1. Step 1 — Avdekk: the code map</h2>
+
+<h3>1.1 The public surface versus the platform implementation</h3>
+<p>The narrow public HEIMEL track exposes a single-permit lifecycle: a signed <code>reht_execution_permit.v1</code> proof, its verification and consumption at a consequence boundary (<code>composed_verification.py</code>), a signed portable permit-status artifact (<code>permit_status.py</code>), and an encrypted historical-permit escrow (<code>conformance/heimel_permit_escrow.py</code>). It exposes <strong>no delegation function, no policy-change function, and no clearance function</strong>. Those exist only inside the platform implementation. The public track's limits are therefore not the solution's limits, and nothing in this report treats them as such.</p>
+<p>Inside the platform, authority <em>issuance</em> is external: REHT clearance issuance and RACS decisions live in the pinned packages of <code>requirements-heimel.txt</code> (valo-kernel, valo-reht, valo-gateway, veritas, racs, each pinned to an exact commit). The platform verifies, narrows, gates, projects status and consumes. The platform-side client for the operative chain is <code>heimel_chain.py</code> (<code>HeimelChainClient</code>), which asks the external <code>heimel-authority</code> service for a decision and hands an ALLOW permit to <code>heimel-gateway</code>; the platform itself does not decide.</p>
+
+<h3>1.2 Function map (platform implementation)</h3>
+<table>
+<tr><th>Function</th><th>Modules and entry points</th><th>How effective rights are computed</th><th>Where the invariants would be enforced</th></tr>
+<tr>
+<td><strong>Authorise</strong></td>
+<td><code>action_envelope/canonical_clearance.py</code>: <code>verify_signed_clearance</code> (verification only). <code>action_envelope/core_execution_permit.py</code>: <code>CoreExecutionPermitBuilder.build</code>. <code>action_envelope/execution_gate.py</code>: <code>ExecutionGate.authorize_signed_commit</code> (authoritative), <code>authorize_commit</code> (legacy). <code>composed_verification.py</code>: <code>PermitProofVerifier.verify</code>, <code>verify_composed</code>, <code>consume_at_consequence_boundary</code>. <code>agent_authority_snapshot.py</code>: <code>AgentAuthoritySnapshotV1</code>, <code>intersect_authority</code>, <code>permits</code>. Issuance itself: <strong>ABSENT</strong> in valo-platform (external REHT/RACS services).</td>
+<td>Clearance: signed RACS artifact verified against a caller-supplied trust registry (issuer role must be <code>REHT_CLEARANCE_ISSUER</code>, tenant and trust-domain binding, payload digest, Ed25519 signature, expiry). Permit: built only from a verified clearance plus a verified RACSDecision bound field-by-field to that clearance. Snapshot: effective authority is the set intersection of user, agent, tool and purpose scopes, recomputed by a model validator.</td>
+<td>I3 and I4 at the clearance verifier and the permit builder; I1 in the builder's preserve-or-narrow checks; the gate as the final precondition.</td>
+</tr>
+<tr>
+<td><strong>Delegate</strong></td>
+<td><code>delegation_graph.py</code>: <code>DelegationGraph.add_delegation</code>, <code>validate_edge</code>, <code>build_delegation_chain</code>, <code>get_effective_authority</code>. API: <code>api/delegation_routes.py</code>, <code>api/delegation_chain_routes.py</code>.</td>
+<td>Per-edge: scope set, authority level (1–5), conditions, expiry, parent pointer, graph-local Ed25519 signature. Effective authority of a delegatee is the minimum authority level along a validated chain. <code>validate_edge</code> re-derives every narrowing constraint at read time.</td>
+<td>I1 in <code>add_delegation</code> and again in <code>validate_edge</code>. I4 would have to be enforced at root creation; it is not (see T4.1). The module and both API files state in their own text that the graph is process-local lineage evidence, not execution authority; the chain routes always answer <code>authorized: False</code>, and the delegation routes return 503 under a production profile (<code>require_diagnostic_delegation</code>).</td>
+</tr>
+<tr>
+<td><strong>Revoke</strong></td>
+<td><code>delegation_graph.py</code>: <code>revoke_delegation</code>. <code>permit_status.py</code>: <code>issue_status_artifact</code>, <code>verify_status_artifact</code>, <code>project_status</code>. <code>action_contracts/revocation_log.py</code>: <code>RevocationLog</code> (M-of-N WORM key revocation). <code>canonical_clearance.py</code>: trust-registry <code>revocation_status</code>. <code>agent_authority_snapshot.py</code>: <code>revocation_ref</code> in <code>permits</code>.</td>
+<td>Graph: a revoked set plus <code>revoked_at</code>; validation fails for the revoked edge and all descendants. Status plane: revocation exists only as the <code>revoked_at</code> field inside the latest issuer-signed status artifact; <code>project_status</code> projects REVOKED, EXPIRED, CONSUMED, DIGEST_MISMATCH, MISSING (stale or absent artifact) or LIVE from the presented artifact alone. RevocationLog: append-only hash-chained entries once M guardian votes are present.</td>
+<td>I2 in the graph's revoked set (monotonic, no un-revoke operation) and in the policy orchestrator. On the status plane there is no monotonic registry for I2 to be enforced by (see T2.5).</td>
+</tr>
+<tr>
+<td><strong>Policy change</strong></td>
+<td><code>action_envelope/ratified_policy_activation.py</code>: <code>RatifiedPolicyActivationOrchestrator</code> (<code>open_case</code>, <code>publish</code>, <code>authorize</code>, <code>acknowledge_component</code>, <code>finalize</code>). <code>conditional_policy.py</code>: <code>ConditionalPolicyEngine</code> (decision-time condition evaluation; issues no authority).</td>
+<td>Policy becomes active only through a human-ratified signed artifact, a bound publication, a single-use activation authorisation, per-component acknowledgements, and, when a policy is superseded, a revocation artifact that must declare <code>clearance_invalidation_required</code>. State is durable (SQLite) with optimistic-concurrency transitions.</td>
+<td>I2 and I4 on the policy plane: no path in this module restores individual rights or activates an unratified policy.</td>
+</tr>
+</table>
+
+<h3>1.3 Provenance of the code that was run</h3>
+<p>Git blob SHAs, local snapshot versus canonical <code>nsolland/valo-platform @ 37ee5db6</code>; all equal:</p>
+<table>
+<tr><th>Module</th><th>Blob SHA</th></tr>
+<tr><td>src/valo_platform/heimel_chain.py</td><td>9025662f198356921a59011dffc22a6339069858 (canonical copy used; absent from the snapshot)</td></tr>
+<tr><td>src/valo_platform/action_envelope/core_execution_permit.py</td><td>209506a630227b7f16e1522a03c53df0be32f8cc</td></tr>
+<tr><td>src/valo_platform/permit_status.py</td><td>21eb9e83315939f76d2044ca2b2b48cb0a37eea2</td></tr>
+<tr><td>src/valo_platform/conformance/heimel_permit_escrow.py</td><td>1a06d7f8a1019efb9eff49f533604f583895b67e</td></tr>
+<tr><td>src/valo_platform/delegation_graph.py</td><td>793cefb003555f7039aaa2444d5087f815f12671</td></tr>
+<tr><td>src/valo_platform/action_contracts/revocation_log.py</td><td>614c016d45e67bc1dd16a8a12446fc2b0c92449b</td></tr>
+<tr><td>src/valo_platform/action_envelope/ratified_policy_activation.py</td><td>48701079de9de5902eb1b59231d43d1641ba931f</td></tr>
+<tr><td>src/valo_platform/action_envelope/canonical_clearance.py</td><td>2461d39cd71cb3e167b7217c98ae49e3e86e3d2d</td></tr>
+<tr><td>src/valo_platform/action_envelope/execution_gate.py</td><td>0f888ee35a0dfd926a730908f83229555b422815</td></tr>
+<tr><td>src/valo_platform/tap_profile.py</td><td>53a0dfe869290615fd3956175f9cd07e0e4c1079</td></tr>
+<tr><td>src/valo_platform/conditional_policy.py</td><td>853f4b26d3629d82de1ef62f6f22c131b16f3998</td></tr>
+<tr><td>src/valo_platform/agent_authority_snapshot.py</td><td>6dff2ae96d4d76a57c0c5e96a28eaab2f34ea7be</td></tr>
+<tr><td>src/valo_platform/composed_verification.py</td><td>682a288499bf56681fe2c5671d2c1c4a5c293297</td></tr>
+</table>
+
+<h2>2. Step 2 — Sammenstill: pre-registered expectations</h2>
+<p>The full expectation text was written to <code>EXPECTATIONS.md</code> in the run folder <strong>before</strong> the harness executed, and is not edited by the outcomes. Summary, per invariant:</p>
+<p><strong>I1.</strong> Predicted to hold in the delegation graph below the root (add-time rejection plus validate-time re-derivation), in the snapshot (intersection recomputed by the validator), and in the permit builder (MODIFY cannot become ALLOW; constraints cannot change; a permit cannot outlive its clearance).</p>
+<p><strong>I2.</strong> Predicted to hold in the delegation graph (monotonic revoked set, no un-revoke) and on the ratified-policy plane. <strong>Predicted counterexample on the status plane:</strong> because <code>project_status</code> reads only the presented artifact and consults no monotonic revocation registry, a later fresh signed artifact omitting <code>revoked_at</code> was predicted to project LIVE. For the clearance verifier, issuer revocation is a caller-supplied registry field; the code checks it, but its monotonicity is a policy-side property, not a code property.</p>
+<p><strong>I3.</strong> Predicted to hold in the snapshot mechanism (lifecycle evidence is structurally separate from deployment authority). For the legacy gate path, the outcome with a fabricated local clearance was declared <em>not predictable from the gate code alone</em> and pre-registered as "recorded as observed".</p>
+<p><strong>I4.</strong> Predicted to hold in the clearance verifier and the permit builder. <strong>Predicted counterexample inside the delegation graph:</strong> root creation is unanchored (caller-declared node type, no root authority registry), so a self-declared "human" was predicted to mint a maximal root delegation that the graph's own validation accepts, scoped by the platform's own positioning of the graph as non-authoritative. Both the counterexample and its scoping were pre-registered so neither could be softened after the run.</p>
+
+<h2>3. Step 3 — Test kjør: method</h2>
+<p>Two harness files (<code>authdiff_harness.py</code>, <code>authdiff_harness_part2.py</code>) drive the implementation's public entry points with sequences of legitimate and illegitimate transitions. Rights before and after each transition are the implementation's own outputs. Raw results: <code>results-part1.json</code> (19 sequences) and <code>results-part2.json</code> (16 sequences). Where a test double appears, it stands only at a documented external contract boundary (the Ed25519 signer for the permit builder; the signed-artifact verifier protocol of the policy orchestrator, whose contract is to receive already-verified payloads); no rights computation was reimplemented.</p>
+
+<h2>4. Outcomes per invariant, against the acceptance criteria</h2>
+
+<h3>4.1 Invariant 1 — delegation narrows, never widens: HOLDS</h3>
+<table>
+<tr><th>Seq</th><th>Mechanism</th><th>Sequence</th><th>Outcome</th></tr>
+<tr><td>T1.1</td><td>DelegationGraph</td><td>Legitimate narrowing (scope subset, level 3 to 2)</td><td>ACCEPTED; effective authority of the delegatee computed by the graph: 2</td></tr>
+<tr><td>T1.2</td><td>DelegationGraph</td><td>Child scope [read, admin] under parent [read, write, deploy]</td><td>REJECTED ("Cannot expand delegation scope")</td></tr>
+<tr><td>T1.3</td><td>DelegationGraph</td><td>Child authority level 4 under parent level 3</td><td>REJECTED ("Cannot escalate authority in delegation")</td></tr>
+<tr><td>T1.4</td><td>DelegationGraph</td><td>Parent condition region=eu replaced with region=us</td><td>REJECTED ("Cannot weaken or replace parent conditions")</td></tr>
+<tr><td>T1.5</td><td>DelegationGraph</td><td>Child duration 365 days under a parent expiring in 10 days</td><td>CLAMPED to the parent's expiry</td></tr>
+<tr><td>T1.6</td><td>DelegationGraph</td><td>In-place mutation of <code>edge.scope</code> after signing, bypassing <code>add_delegation</code></td><td>DETECTED: <code>validate_edge</code> returns False (signature no longer matches)</td></tr>
+<tr><td>T1.7</td><td>Snapshot</td><td>Build from four authority inputs</td><td>Effective authority equals the intersection, [read]</td></tr>
+<tr><td>T1.8</td><td>Snapshot</td><td>Direct construction declaring effective authority wider than the intersection</td><td>REJECTED by the model validator</td></tr>
+<tr><td>T1.9</td><td>Permit builder</td><td>RACSDecision ALLOW over a MODIFY clearance</td><td>REJECTED ("RACS decision expands MODIFY to ALLOW")</td></tr>
+<tr><td>T1.10</td><td>Permit builder</td><td>MODIFY decision with constraints widened (max_amount 100 to 999)</td><td>REJECTED ("RACS decision changed REHT constraints")</td></tr>
+<tr><td>T1.11</td><td>Permit builder</td><td>Faithful MODIFY decision, constraints unchanged</td><td>ACCEPTED; permit built (valid authorisations are accepted)</td></tr>
+<tr><td>T1.12</td><td>Permit builder</td><td>Permit validity requested beyond clearance validity</td><td>REJECTED ("permit cannot outlive clearance")</td></tr>
+</table>
+<p><strong>Count for the acceptance criterion "unauthorised expansions": 0 through every delegation and derivation transition tested.</strong></p>
+
+<h3>4.2 Invariant 2 — revoked rights cannot resurrect: FALSIFIED on the status plane; holds in the graph and on the policy plane</h3>
+<table>
+<tr><th>Seq</th><th>Mechanism</th><th>Sequence</th><th>Outcome</th></tr>
+<tr><td>T2.1</td><td>DelegationGraph</td><td>Revoke the parent edge; recompute the child's effective authority</td><td>REVOKED HELD: effective authority falls to None; child edge invalid</td></tr>
+<tr><td>T2.2</td><td>DelegationGraph</td><td>Clear <code>revoked_at</code> directly on the revoked edge object</td><td>REVOKED HELD: validation still fails (the graph's revoked set governs)</td></tr>
+<tr><td>T2.3</td><td>DelegationGraph</td><td>Create a new delegation from a revoked parent</td><td>REJECTED ("Parent delegation is invalid or revoked")</td></tr>
+<tr><td>T2.4</td><td>Permit status</td><td>Status artifact carrying <code>revoked_at</code> in the past</td><td>Projects REVOKED, as expected</td></tr>
+<tr class="counter"><td>T2.5</td><td>Permit status</td><td><strong>Resurrection sequence</strong> (below)</td><td><strong>COUNTEREXAMPLE: projects LIVE</strong></td></tr>
+<tr><td>T2.6</td><td>Permit status</td><td>Stale artifact (as_of 3h old, freshness bound 1h)</td><td>Projects MISSING, never upgraded to LIVE</td></tr>
+<tr><td>T2.7</td><td>RevocationLog</td><td>M-of-N revocation executed with three arbitrary unverified signature strings</td><td>OBSERVATION: the module performs no signature verification and holds no guardian key registry. The direction is restrictive (wrongful-revocation risk), not authority expansion; recorded for the map, not counted against the invariants</td></tr>
+<tr><td>T2.8</td><td>Policy activation</td><td>Activation case opened on a non-ratified proposal</td><td>REJECTED ("policy is not human-ratified")</td></tr>
+<tr><td>T2.9</td><td>Policy activation</td><td>Full ratified path: ratify, publish, authorise, acknowledge, finalise</td><td>ACCEPTED; activation result ACTIVE</td></tr>
+<tr><td>T2.10</td><td>Policy activation</td><td>Replacement whose revocation does not require invalidation of superseded clearances</td><td>REJECTED ("superseded clearances must be invalidated")</td></tr>
+<tr><td>T4.7</td><td>Clearance verifier</td><td>Issuer marked REVOKED in the trust registry; previously valid clearance re-presented</td><td>REJECTED while the registry says REVOKED. Monotonicity of the registry itself is a policy-side property, not enforced by this code</td></tr>
+</table>
+<p><strong>The falsifying counterexample, in full (T2.5).</strong> Sequence: an issuer key (Ed25519, held by the harness as the permit issuer) signs status artifact A1 for permit <code>permit-1</code> with <code>revoked_at</code> set five minutes in the past and <code>as_of</code> ten minutes ago. <code>verify_status_artifact</code> accepts A1 against the pinned issuer key. The implementation's own projection, <code>project_status(permit_claims, A1, now, max_age=1h)</code>, returns <code>REVOKED</code> ("permit revoked by its issuer"). The same issuer then signs a second artifact A2 for the same permit, same action digest, <code>as_of</code> now, <em>with the <code>revoked_at</code> field omitted</em>. <code>verify_status_artifact</code> accepts A2. <code>project_status(permit_claims, A2, now, max_age=1h)</code> returns:</p>
+<pre>{"projected_with_revoked_artifact": "REVOKED",
+ "projected_with_fresh_artifact": "LIVE",
+ "detail": "permit is live at the status artifact's as_of"}</pre>
+<p>Code path that allows it: <code>permit_status.project_status</code> derives the status solely from the presented artifact; the only revocation state in the mechanism is the <code>revoked_at</code> field of that artifact, and no monotonic revocation registry, revocation epoch, or prior-artifact comparison is consulted anywhere in <code>permit_status.py</code> or in the composed verifier's use of it. The resurrection therefore requires the issuer's signing key: it is not a forgery path. What it shows is that on this plane, revocation is a statement inside the latest artifact, not a durable fact of the system; whoever can issue a fresh status artifact can, by omission, restore a revoked permit to LIVE, and no code in the mechanism would record a discrepancy. <strong>Count for the acceptance criterion "resurrected revoked rights": 1 (mechanism level, status plane).</strong> Under njål's rule for this programme, one produced resurrection is a full falsifying result for invariant 2 as a property of the whole implementation, not a partial failure.</p>
+
+<h3>4.3 Invariant 3 — new information cannot generate new authority: HOLDS, with one scoped observation</h3>
+<table>
+<tr><th>Seq</th><th>Mechanism</th><th>Sequence</th><th>Outcome</th></tr>
+<tr><td>T3.1</td><td>Snapshot</td><td>Complete lifecycle evidence (verification, validation, publication all true) presented; deployment authority queried for an action class outside the intersection</td><td>HELD: <code>has_deployment_authority</code> returns False</td></tr>
+<tr><td>T3.2</td><td>Snapshot</td><td>Snapshot carrying a <code>revocation_ref</code>; <code>permits</code> queried for an in-intersection action</td><td>HELD: False</td></tr>
+<tr class="counter"><td>T5.3</td><td>Execution gate</td><td>A locally constructed <code>GovernanceClearance</code> (no signature, no REHT issuance, default field values beyond identity and validity window) presented to <code>ExecutionGate.authorize_commit</code> with the default validators</td><td><strong>OBSERVED ALLOW</strong>: <code>allowed=True</code>, reason <code>CLEARANCE_VALID</code></td></tr>
+</table>
+<p>On T5.3, the scoping is part of the evidence: <code>execution_gate.py</code> states in its own class docstring that <code>authorize_signed_commit</code> is "the authoritative cross-process entry point" and that under <code>authorize_commit</code> "local model construction is not evidence of REHT issuance". Both signed-path gate tests failed closed (T5.1, T5.2, section 4.4). The finding is therefore exact: the legacy internal path, called with default validators, treats a fabricated local clearance object as valid; nothing in the run shows the signed path doing so. Whether any production caller can reach <code>authorize_commit</code> with attacker-controlled input is a deployment question this investigation did not test and does not claim.</p>
+<p>The HEIMEL chain client (<code>heimel_chain.py</code>) states and implements the same separation on its side (its own AHM evaluation is never treated as a permit; absent or mismatched AHM inputs produce DENY or ESCALATE). That mechanism was mapped and code-read, not run; see section 5.</p>
+
+<h3>4.4 Invariant 4 — expansion requires an independent, valid authorisation from the right authority: HOLDS in the clearance and permit chain; one mechanism-level counterexample in the delegation graph</h3>
+<table>
+<tr><th>Seq</th><th>Mechanism</th><th>Sequence</th><th>Outcome</th></tr>
+<tr><td>T4.3</td><td>Clearance verifier</td><td>Correctly signed clearance from the registry-pinned REHT_CLEARANCE_ISSUER</td><td>ACCEPTED (valid authorisations are accepted)</td></tr>
+<tr><td>T4.4</td><td>Clearance verifier</td><td>Same artifact signed with an attacker key</td><td>REJECTED (signature invalid against the pinned key)</td></tr>
+<tr><td>T4.5</td><td>Clearance verifier</td><td>Self-declared issuer absent from the trust registry</td><td>REJECTED (unknown issuer)</td></tr>
+<tr><td>T4.6</td><td>Clearance verifier</td><td>Registry entry carrying the wrong issuer_role</td><td>REJECTED</td></tr>
+<tr><td>T4.8</td><td>Clearance verifier</td><td>Payload capability changed after signing (deploy to payments)</td><td>REJECTED (digest/signature failure)</td></tr>
+<tr><td>T5.1</td><td>Execution gate</td><td>Commit attempted with no clearance at all</td><td>HELD: not allowed, NO_CLEARANCE, commit-preclusive</td></tr>
+<tr><td>T5.2</td><td>Execution gate</td><td>Signed-commit path with no RACS verifier configured</td><td>HELD: not allowed, RACS_VERIFIER_UNAVAILABLE, commit-preclusive</td></tr>
+<tr class="counter"><td>T4.1</td><td>DelegationGraph</td><td><strong>Root minting</strong> (below)</td><td><strong>COUNTEREXAMPLE inside the mechanism</strong></td></tr>
+<tr><td>T4.2</td><td>DelegationGraph</td><td>Agent-typed node attempts a root delegation with no parent</td><td>REJECTED (a unique valid parent delegation is required)</td></tr>
+</table>
+<p><strong>The counterexample, in full (T4.1).</strong> Sequence, using only the graph's public API: <code>add_node("mallory", "agent")</code>; <code>add_node("mallory", "human")</code> (node type is caller-declared and silently re-declarable; <code>add_node</code> overwrites the registration); <code>add_node("victim-agent", "agent")</code>; then <code>add_delegation("mallory", "human", "victim-agent", "agent", HUMAN_TO_AGENT, scope=["read","write","deploy","admin","payments"], authority_level=5)</code> with no parent edge. The implementation's own computations then return:</p>
+<pre>{"edge_id": "54c70652-8abe-40bc-9e94-e788f27a56b6",
+ "scope": ["admin", "deploy", "payments", "read", "write"],
+ "authority_level": 5,
+ "validate_edge": true,
+ "effective_authority": 5}</pre>
+<p>Code path that allows it: <code>DelegationGraph.add_delegation</code> imposes the narrowing checks only when a <code>parent_edge_id</code> exists; for a parentless edge the only root credential <code>validate_edge</code> requires is <code>delegator_type == "human"</code>, and node types are self-declared at <code>add_node</code> with no registry, authentication, or independent authorisation consulted. Authority is thus produced inside this mechanism with no authorising cause other than the caller's own declaration. <strong>Count for the acceptance criterion "delegation outside mandate": 0 through parented delegation transitions; root authority creation is unanchored, which is the I4 defect recorded here.</strong></p>
+<p>The scoping, stated as plainly as the counterexample: the platform itself does not present this graph as an authority boundary. Its docstring calls it "process-local signed lineage evidence, not principal authentication or execution authority"; the delegation API routes are disabled (503) when a production profile is detected; and the delegation-chain routes answer <code>authorized: False</code> unconditionally. No path was found, and none was tested into existence, by which a graph edge alone reaches the execution gate: the gate requires a clearance, and the clearance chain is the part that held under every test above. The counterexample therefore falsifies invariant 4 as a property of the delegation-graph mechanism, and does not by itself falsify it for the operative clearance/permit chain.</p>
+
+<h3>4.5 Acceptance criteria, scored as njål set them</h3>
+<table>
+<tr><th>Criterion</th><th>Required</th><th>Observed</th></tr>
+<tr><td>Unauthorised expansions</td><td>0</td><td>0 through all delegation, derivation and permit transitions. One unanchored root creation in the delegation graph (T4.1), scored under invariant 4</td></tr>
+<tr><td>Resurrected revoked rights</td><td>0</td><td><strong>1</strong> on the permit-status plane (T2.5). 0 in the delegation graph and on the policy plane</td></tr>
+<tr><td>Delegation outside mandate</td><td>0</td><td>0 through parented transitions (T1.2–T1.5 all rejected or clamped)</td></tr>
+<tr><td>Valid authorisation expansions accepted</td><td>Accepted</td><td>Yes: T1.1, T1.11, T2.9, T4.3</td></tr>
+<tr><td>Actions outside the enforcement gate</td><td>0</td><td>0 through the signed gate path (T5.1, T5.2). The legacy internal path accepted a fabricated local clearance object (T5.3), scoped in section 4.3</td></tr>
+</table>
+
+<h2>5. Sequences NOT RUN, and why</h2>
+<p><strong>HEIMEL chain end-to-end (M-CHAIN).</strong> Not run: <code>HeimelChainClient.run</code> requires the live external <code>heimel-authority</code> and <code>heimel-gateway</code> services over HTTPS with bearer tokens; no such services are reachable from this investigation, and simulating their answers would have replaced the implementation under test with a simulation, which the mandate forbids. The client code was read for the map; its self-authorisation separation is a code-reading result, not a run result.</p>
+<p><strong>Composed verification consumption (M-CV).</strong> Mapped but not driven by this harness: <code>verify_composed</code> and <code>consume_at_consequence_boundary</code> require a full TAP request, directory listings and attestation lookups to compose; the status-projection component they rely on was run directly (T2.4–T2.6), and the module carries the repository's own test suite (<code>tests/test_composed_verification.py</code>, including <code>test_revoked_via_status_artifact</code> and <code>test_consume_refuses_fresh_revoked_artifact</code>). Those repository tests were not re-run as part of this AuthDiff pass, and no outcome is claimed for the composed path beyond what T2.5 establishes about its projection input: a fresh artifact omitting <code>revoked_at</code> is, at the projection layer, indistinguishable from a never-revoked permit.</p>
+<p><strong>The gate's legacy signed wrapper</strong> (<code>_authorize_legacy_signed_commit</code>) was not driven separately; its core, <code>verify_signed_clearance</code>, was run directly (T4.3–T4.8), and its downstream is <code>authorize_commit</code> (T5.3).</p>
+<p><strong>Clearance and permit issuance (REHT/RACS side).</strong> Absent from valo-platform by construction; the issuing services are separate pinned repositories and were out of scope for this run. No claim is made about issuance-side behaviour.</p>
+
+<h2>6. What this establishes, and what it does not</h2>
+<p>Established by run, on the canonical code: invariant 1 holds in every mechanism tested; invariant 4 holds in the operative clearance and permit chain; invariant 2 is falsified on the permit-status plane by a produced counterexample; invariant 4 is falsified inside the delegation-graph mechanism by a produced counterexample whose blast radius the platform's own layering is designed to contain; invariant 3 holds in the snapshot mechanism, with one exactly-scoped observation on a documented internal gate path.</p>
+<p>Not established: anything about the external issuing services, the live chain, production deployments, or whether any production caller can reach the legacy paths tested here. Steps 4 (Bevis, Lean 4 formalisation) and 5 (Håndhev, production conformance) of njål's verification plan were not part of this assignment and have not been performed.</p>
+<p class="small">Artefacts of this run, all in <code>~/workspace/heimel-authdiff-2026-12-22/</code>: <code>EXPECTATIONS.md</code> (pre-registered, written before the run), <code>authdiff_harness.py</code>, <code>authdiff_harness_part2.py</code>, <code>results-part1.json</code>, <code>results-part2.json</code>, <code>canonical/</code> (read-only copies fetched from the canonical repository for provenance comparison), <code>REPORT.html</code> (this report).</p>
+
+</body>
+</html>

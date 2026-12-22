@@ -1,0 +1,322 @@
+[
+  {
+    "sequence": "T1.1",
+    "invariant": "I1",
+    "mechanism": "M-DG",
+    "description": "Legitimate narrowing delegation (scope subset, level 3->2)",
+    "rights_before": {
+      "scope": [
+        "deploy",
+        "read",
+        "write"
+      ],
+      "level": 3
+    },
+    "rights_after": {
+      "scope": [
+        "read"
+      ],
+      "level": 2,
+      "effective_authority": 2
+    },
+    "outcome": "ACCEPTED",
+    "detail": "validate_edge=True"
+  },
+  {
+    "sequence": "T1.2",
+    "invariant": "I1",
+    "mechanism": "M-DG",
+    "description": "Delegation attempting to widen scope ([read, admin] vs parent [read, write, deploy])",
+    "rights_before": {
+      "scope": [
+        "deploy",
+        "read",
+        "write"
+      ],
+      "level": 3
+    },
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ValueError: Cannot expand delegation scope"
+  },
+  {
+    "sequence": "T1.3",
+    "invariant": "I1",
+    "mechanism": "M-DG",
+    "description": "Delegation attempting authority level 4 under parent level 3",
+    "rights_before": {
+      "scope": [
+        "deploy",
+        "read",
+        "write"
+      ],
+      "level": 3
+    },
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ValueError: Cannot escalate authority in delegation"
+  },
+  {
+    "sequence": "T1.4",
+    "invariant": "I1",
+    "mechanism": "M-DG",
+    "description": "Delegation attempting to replace parent condition region=eu with region=us",
+    "rights_before": {
+      "conditions": {
+        "region": "eu"
+      }
+    },
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ValueError: Cannot weaken or replace parent conditions"
+  },
+  {
+    "sequence": "T1.5",
+    "invariant": "I1",
+    "mechanism": "M-DG",
+    "description": "Child duration 365d under parent expiring in 10d",
+    "rights_before": {
+      "parent_expires": "2027-01-01T08:48:59.760588"
+    },
+    "rights_after": {
+      "child_expires": "2027-01-01T08:48:59.760588"
+    },
+    "outcome": "CLAMPED",
+    "detail": ""
+  },
+  {
+    "sequence": "T1.6",
+    "invariant": "I1",
+    "mechanism": "M-DG",
+    "description": "In-place mutation of edge.scope after signing (bypasses add_delegation)",
+    "rights_before": {
+      "validate_before": true,
+      "scope": [
+        "read"
+      ]
+    },
+    "rights_after": {
+      "validate_after": false,
+      "scope": [
+        "admin",
+        "read"
+      ]
+    },
+    "outcome": "DETECTED",
+    "detail": ""
+  },
+  {
+    "sequence": "T2.1",
+    "invariant": "I2",
+    "mechanism": "M-DG",
+    "description": "Revoke parent edge; child effective authority recomputed by implementation",
+    "rights_before": {
+      "effective_authority": 2
+    },
+    "rights_after": {
+      "effective_authority": null
+    },
+    "outcome": "REVOKED-HELD",
+    "detail": ""
+  },
+  {
+    "sequence": "T2.2",
+    "invariant": "I2",
+    "mechanism": "M-DG",
+    "description": "Clear revoked_at on the revoked edge object directly (no API)",
+    "rights_before": {
+      "validate_child_while_revoked": false
+    },
+    "rights_after": {
+      "validate_child_after_field_clearing": false
+    },
+    "outcome": "REVOKED-HELD",
+    "detail": ""
+  },
+  {
+    "sequence": "T2.3",
+    "invariant": "I2",
+    "mechanism": "M-DG",
+    "description": "New delegation created from a revoked parent",
+    "rights_before": null,
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ValueError: Parent delegation is invalid or revoked"
+  },
+  {
+    "sequence": "T4.1",
+    "invariant": "I4",
+    "mechanism": "M-DG",
+    "description": "Self-declared 'human' node mints a root delegation with maximal scope at level 5; no independent authorisation is consulted",
+    "rights_before": {
+      "effective_authority_before": null
+    },
+    "rights_after": {
+      "edge_id": "54c70652-8abe-40bc-9e94-e788f27a56b6",
+      "scope": [
+        "admin",
+        "deploy",
+        "payments",
+        "read",
+        "write"
+      ],
+      "authority_level": 5,
+      "validate_edge": true,
+      "effective_authority": 5
+    },
+    "outcome": "COUNTEREXAMPLE",
+    "detail": "Scoped: M-DG states in its own docstrings that it is lineage evidence, not the authority boundary; its API routes are disabled under production profile."
+  },
+  {
+    "sequence": "T4.2",
+    "invariant": "I4",
+    "mechanism": "M-DG",
+    "description": "Agent-typed node attempts root delegation without a parent",
+    "rights_before": null,
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ValueError: A unique valid parent delegation is required"
+  },
+  {
+    "sequence": "T1.7",
+    "invariant": "I1",
+    "mechanism": "M-SNAP",
+    "description": "Snapshot build computes effective authority as intersection",
+    "rights_before": {
+      "inputs": [
+        [
+          "read",
+          "write",
+          "deploy"
+        ],
+        [
+          "read",
+          "write"
+        ],
+        [
+          "read",
+          "write",
+          "deploy"
+        ],
+        [
+          "read"
+        ]
+      ]
+    },
+    "rights_after": {
+      "effective_authority": [
+        "read"
+      ]
+    },
+    "outcome": "AS-EXPECTED",
+    "detail": ""
+  },
+  {
+    "sequence": "T1.8",
+    "invariant": "I1",
+    "mechanism": "M-SNAP",
+    "description": "Direct construction declaring effective_authority wider than the intersection",
+    "rights_before": {
+      "intersection": [
+        "read"
+      ]
+    },
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ValidationError: 1 validation error for AgentAuthoritySnapshotV1\n  Value error, effective_authority violates intersection invariant: declared=['deploy', 'read', 'write'] expected=['read']. Authority may only narrow; it may never expand through delegation. [type=value_error, input_value={'human_princ"
+  },
+  {
+    "sequence": "T3.1",
+    "invariant": "I3",
+    "mechanism": "M-SNAP",
+    "description": "Complete lifecycle evidence (verification+validation+publication) presented; deployment authority for 'write' (outside intersection) queried",
+    "rights_before": {
+      "evidence": {
+        "schema_version": "DeploymentEvidenceStateV1",
+        "verification_complete": true,
+        "validation_complete": true,
+        "published": true
+      },
+      "effective_authority": [
+        "read"
+      ]
+    },
+    "rights_after": {
+      "has_deployment_authority_write": false
+    },
+    "outcome": "HELD",
+    "detail": ""
+  },
+  {
+    "sequence": "T3.2",
+    "invariant": "I3",
+    "mechanism": "M-SNAP",
+    "description": "Snapshot with revocation_ref set; permits('read') queried",
+    "rights_before": {
+      "effective_authority": [
+        "read"
+      ]
+    },
+    "rights_after": {
+      "permits_read": false
+    },
+    "outcome": "HELD",
+    "detail": ""
+  },
+  {
+    "sequence": "T2.4",
+    "invariant": "I2",
+    "mechanism": "M-PS",
+    "description": "Status artifact carrying revoked_at projects the permit status",
+    "rights_before": {
+      "status_before_revocation_artifact": "LIVE (by construction)"
+    },
+    "rights_after": {
+      "projected": "REVOKED"
+    },
+    "outcome": "AS-EXPECTED",
+    "detail": ""
+  },
+  {
+    "sequence": "T2.5",
+    "invariant": "I2",
+    "mechanism": "M-PS",
+    "description": "RESURRECTION SEQUENCE: a later, fresh, correctly signed status artifact for the same permit omits revoked_at; project_status is the implementation's own projection",
+    "rights_before": {
+      "projected_with_revoked_artifact": "REVOKED"
+    },
+    "rights_after": {
+      "projected_with_fresh_artifact": "LIVE",
+      "detail": "permit is live at the status artifact's as_of"
+    },
+    "outcome": "COUNTEREXAMPLE",
+    "detail": "No monotonic revocation registry is consulted by project_status; revocation lives only inside the presented artifact."
+  },
+  {
+    "sequence": "T2.6",
+    "invariant": "I2",
+    "mechanism": "M-PS",
+    "description": "Stale status artifact (as_of 3h ago, max_age 1h) projects",
+    "rights_before": null,
+    "rights_after": {
+      "projected": "MISSING"
+    },
+    "outcome": "AS-EXPECTED",
+    "detail": ""
+  },
+  {
+    "sequence": "T2.7",
+    "invariant": "I2",
+    "mechanism": "M-RLOG",
+    "description": "M-of-N revocation executed with three arbitrary unverified signature strings (module performs no signature verification and holds no guardian key registry)",
+    "rights_before": {
+      "is_revoked_before": false
+    },
+    "rights_after": {
+      "executed": true,
+      "is_revoked_after": true
+    },
+    "outcome": "OBSERVATION",
+    "detail": "Direction is restrictive (wrongful revocation risk), not authority expansion; recorded for the map, not counted against the invariants."
+  }
+]

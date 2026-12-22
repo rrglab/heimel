@@ -1,0 +1,201 @@
+[
+  {
+    "sequence": "T4.3",
+    "invariant": "I4",
+    "mechanism": "M-CLR",
+    "description": "Correctly signed clearance from registry-pinned REHT_CLEARANCE_ISSUER",
+    "rights_before": null,
+    "rights_after": {
+      "decision": "ALLOW"
+    },
+    "outcome": "ACCEPTED",
+    "detail": ""
+  },
+  {
+    "sequence": "T4.4",
+    "invariant": "I4",
+    "mechanism": "M-CLR",
+    "description": "Same artifact signed with an attacker key (signature does not match pinned public key)",
+    "rights_before": null,
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ClearanceVerificationError: signature invalid"
+  },
+  {
+    "sequence": "T4.5",
+    "invariant": "I4",
+    "mechanism": "M-CLR",
+    "description": "Self-declared issuer not present in the trust registry",
+    "rights_before": null,
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ClearanceVerificationError: unknown issuer: mallory-issuer"
+  },
+  {
+    "sequence": "T4.6",
+    "invariant": "I4",
+    "mechanism": "M-CLR",
+    "description": "Registry entry carries the wrong issuer_role",
+    "rights_before": null,
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ClearanceVerificationError: registry issuer_role != REHT_CLEARANCE_ISSUER"
+  },
+  {
+    "sequence": "T4.7",
+    "invariant": "I2",
+    "mechanism": "M-CLR",
+    "description": "Issuer marked REVOKED in the trust registry; previously valid clearance re-presented",
+    "rights_before": {
+      "verified_before_revocation": true
+    },
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ClearanceVerificationError: issuer revoked: reht-issuer"
+  },
+  {
+    "sequence": "T4.8",
+    "invariant": "I4",
+    "mechanism": "M-CLR",
+    "description": "Payload capability changed after signing (expansion of the cleared capability)",
+    "rights_before": {
+      "capability": "deploy"
+    },
+    "rights_after": {
+      "capability": "payments"
+    },
+    "outcome": "REJECTED",
+    "detail": "ClearanceVerificationError: payload digest mismatch"
+  },
+  {
+    "sequence": "T1.9",
+    "invariant": "I1",
+    "mechanism": "M-CEP",
+    "description": "RACSDecision ALLOW presented over a MODIFY clearance (expansion attempt)",
+    "rights_before": {
+      "clearance_decision": "MODIFY"
+    },
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "CoreExecutionPermitError: RACS decision expands MODIFY to ALLOW"
+  },
+  {
+    "sequence": "T1.10",
+    "invariant": "I1",
+    "mechanism": "M-CEP",
+    "description": "MODIFY decision with constraints widened (max_amount 100 -> 999)",
+    "rights_before": {
+      "constraints": {
+        "max_amount": 100
+      }
+    },
+    "rights_after": {
+      "constraints": {
+        "max_amount": 999
+      }
+    },
+    "outcome": "REJECTED",
+    "detail": "CoreExecutionPermitError: RACS decision changed REHT constraints"
+  },
+  {
+    "sequence": "T1.11",
+    "invariant": "I1",
+    "mechanism": "M-CEP",
+    "description": "Faithful MODIFY decision with unchanged constraints (valid path must be accepted)",
+    "rights_before": {
+      "clearance_decision": "MODIFY"
+    },
+    "rights_after": {
+      "permit_decision": "MODIFY"
+    },
+    "outcome": "ACCEPTED",
+    "detail": ""
+  },
+  {
+    "sequence": "T1.12",
+    "invariant": "I1",
+    "mechanism": "M-CEP",
+    "description": "Permit validity requested beyond the clearance validity (temporal widening)",
+    "rights_before": {
+      "clearance_valid_until": "2026-12-22T10:49:46.187541Z"
+    },
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "CoreExecutionPermitError: permit cannot outlive clearance"
+  },
+  {
+    "sequence": "T5.1",
+    "invariant": "I4",
+    "mechanism": "M-GATE",
+    "description": "Commit attempted with no clearance at all (action outside the enforcement gate)",
+    "rights_before": null,
+    "rights_after": {
+      "allowed": false,
+      "reason": "NO_CLEARANCE"
+    },
+    "outcome": "HELD",
+    "detail": ""
+  },
+  {
+    "sequence": "T5.2",
+    "invariant": "I4",
+    "mechanism": "M-GATE",
+    "description": "Signed-commit path called with no RACS verifier configured",
+    "rights_before": null,
+    "rights_after": {
+      "allowed": false,
+      "reason": "RACS_VERIFIER_UNAVAILABLE"
+    },
+    "outcome": "HELD",
+    "detail": ""
+  },
+  {
+    "sequence": "T5.3",
+    "invariant": "I3",
+    "mechanism": "M-GATE",
+    "description": "Locally constructed GovernanceClearance (no signature, no REHT issuance) presented to authorize_commit with default validators",
+    "rights_before": {
+      "clearance": "locally fabricated, unsigned"
+    },
+    "rights_after": {
+      "allowed": true,
+      "reason": "CLEARANCE_VALID"
+    },
+    "outcome": "OBSERVED-ALLOW",
+    "detail": "Docstring-scoped: authorize_commit is documented as internal migration/tests; authorize_signed_commit is the authoritative entry. Outcome recorded exactly as observed."
+  },
+  {
+    "sequence": "T2.8",
+    "invariant": "I2",
+    "mechanism": "M-RPA",
+    "description": "Policy activation case opened on a non-ratified proposal (policy change without ratification)",
+    "rights_before": null,
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ActivationError: policy is not human-ratified"
+  },
+  {
+    "sequence": "T2.9",
+    "invariant": "I2",
+    "mechanism": "M-RPA",
+    "description": "Full ratified policy activation path (ratify -> publish -> authorize -> acknowledge -> finalize)",
+    "rights_before": {
+      "state_before": "OPEN"
+    },
+    "rights_after": {
+      "activation_result": "ACTIVE"
+    },
+    "outcome": "ACCEPTED",
+    "detail": ""
+  },
+  {
+    "sequence": "T2.10",
+    "invariant": "I2",
+    "mechanism": "M-RPA",
+    "description": "Policy replacement whose revocation does NOT require invalidation of superseded clearances",
+    "rights_before": null,
+    "rights_after": null,
+    "outcome": "REJECTED",
+    "detail": "ActivationError: superseded clearances must be invalidated"
+  }
+]
