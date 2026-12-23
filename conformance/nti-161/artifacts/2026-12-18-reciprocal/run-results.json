@@ -1,0 +1,436 @@
+[
+  {
+    "case": "v1/WIMSE-EX-01-execution-observed",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v1/WIMSE-A-zero-arrivals-window-open",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "INCONCLUSIVE",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v1/WIMSE-B-zero-arrivals-sealed-submission",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "FAIL",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v2/receipt-v2-clean",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v2/receipt-v2-no-response-digest",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "INCONCLUSIVE",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v2/receipt-v2-no-source-version",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "INCONCLUSIVE",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v2/receipt-v2-stale-status",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "INCONCLUSIVE",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v2/receipt-v2-swapped-capability",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "FAIL",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v2/receipt-v2-swapped-key-id",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "FAIL",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "v3/clean-high-assurance",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/clean-local",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/no-anchor-local",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/no-anchor-high-assurance",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "INCONCLUSIVE",
+      "clearing_verdict": "INCONCLUSIVE"
+    }
+  },
+  {
+    "case": "v3/bad-inclusion",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "FAIL",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/log-not-accepted",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "INCONCLUSIVE",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/log-accepted-by-another-policy",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/checkpoint-key-not-pinned",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "INCONCLUSIVE",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/missing-source-version",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "INCONCLUSIVE",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/equivocation",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "FAIL",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/duplicate-redemption",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "FAIL"
+    }
+  },
+  {
+    "case": "v3/cross-silo-duplicate",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "FAIL"
+    }
+  },
+  {
+    "case": "v3/swapped-key-id",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "FAIL",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "v3/swapped-capability",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "FAIL",
+      "authority_verdict": "PASS",
+      "anchor_verdict": "PASS",
+      "clearing_verdict": "PASS"
+    }
+  },
+  {
+    "case": "njal/njal-f-valid",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "njal/njal-a-replay-second",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "njal/njal-b-stolen-bearer",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "njal/njal-c1-mutated-after-signing",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "FAIL",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "njal/njal-c2-signed-over-mutation",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "njal/njal-c3-authorized-retry",
+    "expected": "PASS",
+    "expected_exit": 0,
+    "got": "PASS",
+    "exit": 0,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "njal/njal-d-sealed-zero-arrivals",
+    "expected": "FAIL",
+    "expected_exit": 1,
+    "got": "FAIL",
+    "exit": 1,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "PASS",
+      "authority_verdict": "FAIL",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  },
+  {
+    "case": "njal/njal-e-no-observation",
+    "expected": "INCONCLUSIVE",
+    "expected_exit": 2,
+    "got": "INCONCLUSIVE",
+    "exit": 2,
+    "ok": true,
+    "layers": {
+      "integrity_verdict": "INCONCLUSIVE",
+      "authority_verdict": "PASS",
+      "anchor_verdict": null,
+      "clearing_verdict": null
+    }
+  }
+]

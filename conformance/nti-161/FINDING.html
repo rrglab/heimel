@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Representation integrity is not authorised execution: the NTI issue #161 finding</title>
+<style>
+  body { font-family: Georgia, 'Times New Roman', serif; color: #000; line-height: 1.25; max-width: 760px; margin: 24px auto; padding: 0 20px; font-size: 15px; }
+  h1 { font-size: 21px; line-height: 1.15; margin: 0 0 4px 0; }
+  h2 { font-size: 16px; line-height: 1.15; margin: 18px 0 4px 0; }
+  h3 { font-size: 15px; line-height: 1.15; margin: 12px 0 4px 0; }
+  p { margin: 4px 0; }
+  .meta { color: #333; margin-bottom: 10px; }
+  .mono { font-family: 'Courier New', monospace; font-size: 13px; word-break: break-all; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  td, th { border: 1px solid #999; padding: 4px 8px; text-align: left; font-size: 14px; }
+  .box { background: #fafafa; border: 1px solid #ccc; padding: 8px 12px; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<h1>Representation integrity is not authorised execution</h1>
+<p class="meta">A reproducible finding on the NTI conformance verifier, an explicit set of security invariants, and the corrective mechanism demonstrated in REHT's own chain. REHT Research Group, 23 December 2026.</p>
+
+<h2>1. Summary</h2>
+<p>REHT identified, and the implementer has confirmed, a security property that the NTI conformance verifier does not establish. The verifier checks that a receipt is well formed and correctly signed. It holds no independent reference to the effect that was authorised. A gate can therefore sign a receipt over a manipulated effect, and the verifier returns PASS, because there is nothing in its input that the manipulated effect could fail against. The finding is recorded as issue #161 in the NTI repository. REHT's own chain closes the same seam in the opposite place: the authorisation is compared against the exact effect before any receipt is minted, and a PASS requires an independently collected receiver observation matching the authorised effect digest.</p>
+<p>Three states of affairs are kept separate throughout this document. The research finding is externally confirmed. The corrective mechanism is demonstrated at REHT. Remediation at NTI is not implemented, as verified against the released verifier on 23 December 2026. The finding therefore qualifies as external research influence. It does not qualify as completed remediation at the counterparty.</p>
+
+<h2>2. The finding (evidence)</h2>
+<p>In the reciprocal conformance run of 18 December 2026, REHT ran the NTI vector bundle (repository abisheakp197/Neutral-Trust-Infrastructure, pinned commit 96452e133decd90daeddfcdb1744e2f89ff51c3c, verifier nti-conformance 0.5.0, interop profile nti.wimse.interop/1) in an isolated sandbox with no network. The bundle's manifest verified 47 of 47 entries before the run, and the run reproduced the shipped result tables exactly, 31 of 31 cases as expected.</p>
+<p>Case c2 of the shared case set is the load bearing case. In c2 the gate signs the receipt over the mutated effect itself, so the signature is valid and the receipt is internally consistent; only the effect differs from the one authorised. The authorised effect digest in the shared fixture is <span class="mono">595fed117dd510e0bf2206473cef44c8db6d19919ebe9002a8de88967bf1b0f1</span>. The payload digest carried by the c2 receipt is <span class="mono">74e3709a5c514b22d50473e3fe2947447a013dad243b7d2ad6aaa1182a4d64ad</span>, the digest of the mutated effect. The verifier's recorded verdict for c2 is PASS, exit code 0 (run record: njal/njal-c2-signed-over-mutation, PASS, exit=0). The neighbouring cases bound the result: in c1, where the effect was mutated after signing, the verifier returns FAIL, because the signature no longer covers the payload; in c3, an authorised retry, it returns PASS. The verifier thus detects mutation after signing. It cannot detect mutation that the signer itself signs over, because no authorised reference is among its inputs.</p>
+<p>Interpretation, stated as REHT's position: a verifier whose inputs contain no authoriser bound reference to the exact effect establishes representational integrity only. It establishes that a representation is intact and attributable to its signer. It does not establish that the represented effect is the effect that was authorised.</p>
+
+<h2>3. Security invariants</h2>
+<p>REHT states the following invariants for any verification result that claims authorised execution.</p>
+<p><strong>Invariant 1 (authoriser bound reference).</strong> A PASS that claims authorised execution requires a reference to the exact authorised effect, bound by or on behalf of the authoriser, compared against the effect actually observed. A signature by the executing or gating party over its own chosen payload is not such a reference.</p>
+<p><strong>Invariant 2 (the reference is mandatory, not optional).</strong> For a PASS of that kind, the reference must be a required input, and its absence must fail closed, at most to INCONCLUSIVE. An optional reference is sufficient for representation verification, where the claim is only that a representation is intact. It is not sufficient for documenting authorised execution, because a PASS issued without the reference is indistinguishable from a PASS issued with it.</p>
+<p><strong>Invariant 3 (the check sits before consequence).</strong> The comparison belongs on the authorisation side, before the effect takes place, not only afterwards in receipt verification. A post hoc check can document a deviation; only a pre consequence check can prevent an unauthorised effect from occurring under a valid authorisation for a different effect.</p>
+<p>These invariants rest on a separation that the surrounding work keeps explicit: identity is not mandate, mandate is not authorisation, authorisation is not execution, and execution is not verification. Each step requires its own evidence; no step inherits the standing of another.</p>
+
+<h2>4. Corrective mechanism, demonstrated at REHT</h2>
+<p>REHT's composed chain (WAG issuance and exchange, single use execution permit, receiver observation, verdict) was built from existing components and run on 18 December 2026. The permit binds the exact effect digest. A mutated effect is rejected at the permit binding, before the permit is consumed and before any arrival at the receiver, so the authorised effect can still succeed on retry. The verdict function requires a valid receipt plus an independent receiver observation whose payload hash equals the authorised effect digest. A missing observation, or an observation supplied only by the executing application itself, yields INCONCLUSIVE, never PASS. The six shared deterministic vectors (replay of a grant identifier, stolen bearer with the wrong presenter key, amount mutation followed by authorised retry, sealed submission with zero arrivals, missing observation, and the valid chain) produced the expected verdicts in 6 of 6 cases.</p>
+<p>The same binding was then implemented as a production module in REHT's platform (valo-platform PR #3506, merged 18 December 2026, module receipt_binding.py, with the joint issue #161 vector as a test fixture): PASS requires exact equality between the expected, authorised SHA-256 digest and the observed digest; a valid receipt for the wrong effect is FAIL; a missing or malformed digest is INCONCLUSIVE; upstream FAIL and INCONCLUSIVE verdicts are preserved. In the receiver observed integration (valo-platform PR #3505, merged the same day), amount mutation and recipient mutation were each rejected before any receiver arrival, and a valid request produced exactly one arrival.</p>
+
+<h2>5. External confirmation and current status</h2>
+<p>The implementer, Abisheak P, confirmed the finding in writing on the IETF WIMSE mailing list, in the Workload Authorization Grant (WAG) call for adoption thread, in terms that match this document: if the gate itself signs the mutated effect, NTI returns PASS, because it is given no reference effect digest to compare against. He opened issue #161 in the NTI repository on 18 December 2026 to record the gap, under the title "nti-conformance: optional --expected-payload-hash for permit effect_digest equality (c-prime gap)". On 20 December 2026 he further agreed on the same list that a gate signed unauthorised effect must FAIL on mismatch against an authoriser bound expected digest, and that the criteria apply equally to all implementations, including NTI.</p>
+<p>Three further predefined observer cases were run by the implementer on 22 December 2026, against case artefacts supplied by REHT, with the outcomes locked in advance:</p>
+<table>
+<tr><th>Case</th><th>Condition</th><th>Locked outcome</th><th>Observed</th></tr>
+<tr><td>1</td><td>Mutated effect (single field, amount 100 to 1000, synthetic TEST-ONLY effect), no expected digest supplied</td><td>PASS, scoped to representational integrity only</td><td>PASS</td></tr>
+<tr><td>2</td><td>Identical mutated payload, authoriser bound expected digest supplied and mismatched (expected <span class="mono">f88aab67</span> for the authorised effect, payload <span class="mono">47264b3c</span>)</td><td>FAIL</td><td>FAIL</td></tr>
+<tr><td>3</td><td>Receiver observation presented unsealed, with no seal or signature field</td><td>INCONCLUSIVE</td><td>INCONCLUSIVE</td></tr>
+</table>
+<p>The run is archived by the implementer in the NTI repository, commit <span class="mono">6bdf8097df4ed9a883a02e3d384c75017bd8073f</span>. One precision matters for citation: the FAIL in case 2 was produced by the run's own records checked against the authoriser bound digest supplied with the case. It was not produced by a function of the released verifier, which has no input for such a reference.</p>
+<p>Status of remediation, verified against primary sources on 23 December 2026. Issue #161 stands OPEN, in Backlog, with no comments and no closing pull request, untouched since its creation. The proposed measure, an optional --expected-payload-hash flag with opt-in semantics, is not implemented in the released verifier: the flag does not exist in the verifier's command line interface on the repository's main branch, and no code in the repository references it. Release 0.5.1 of 23 December 2026 is an unrelated security fix (duplicate JSON keys, reported by a third party); its changelog states that the verifier is otherwise unchanged. As released, nti-conformance therefore still returns PASS on a gate signed manipulated effect. Measured against Invariant 2, the proposed opt-in design would in any case not close the gap for PASS results that claim authorised execution; it would add a representation level check that a caller may omit.</p>
+
+<h2>6. Scope and limitations</h2>
+<div class="box">
+<p>The last experimental round, the observer run of 22 December 2026, is not formally accepted by REHT. It was delivered 38 minutes after the agreed window, the second consecutive window deviation, and the implementer's own archive commit states that acceptance by REHT is not claimed. The results exist and are archived by the counterparty; their formal standing is exactly that, and no stronger.</p>
+<p>REHT's composed chain used synthetic issuers and synthetic keys, and is a reference implementation with tests, not a production deployment. The receiver observation in the six vector run was constructed in process; the fixture states the independence requirement as a stipulated input, and the run demonstrates verdict logic under that input, not independent collection. A separate integration did use a distinct HTTP receiver process with its own log, with a fresh test signer key, which establishes a separate process, not an authenticated receiver identity and not an independent operator.</p>
+<p>The reciprocal run of 18 December 2026 is a consistency result: author supplied vectors evaluated by the author's own verifier reproduce the author's tables. It is not an independent implementation of the profile from the specification text.</p>
+<p>The finding is established for the tested surface and versions: nti-conformance 0.5.0 and the vector bundle at the pinned commit named above, and the released verifier state as checked on 23 December 2026. It is not a claim about NTI in general, about other versions, or about surfaces not exercised.</p>
+</div>
+
+<h2>7. References</h2>
+<p>NTI issue #161, abisheakp197/Neutral-Trust-Infrastructure, opened 18 December 2026: https://github.com/abisheakp197/Neutral-Trust-Infrastructure/issues/161</p>
+<p>Observer run archive, NTI repository, commit 6bdf8097df4ed9a883a02e3d384c75017bd8073f, 22 December 2026.</p>
+<p>IETF WIMSE mailing list, Workload Authorization Grant (WAG) call for adoption thread, December 2026, including the implementer's confirmation of the c2 behaviour and the 20 December 2026 agreement on criteria: https://mailarchive.ietf.org/arch/browse/wimse/</p>
+<p>REHT reciprocal run record, 18 December 2026, mirrored in nsolland/Index under reports/2026-12-18/wag-nti-reciprocal/ (run output, produced results, and run report; results file SHA-256 89f0fe6ae291047fb14e29ae60b7d4e2071ba69a99bbd9f1137f12a0da542579).</p>
+<p>REHT six vector fixture, suite reht-wag-justtp-nti-six-2026-12-18, and the 22 December 2026 observer case artefacts with their SHA-256 digests, reproduced with this document.</p>
+<p>valo-platform PR #3505 (receiver observed verification) and PR #3506 (receipt binding to the authorised effect digest), both merged 18 December 2026.</p>
+
+<h2>8. Reproducibility</h2>
+<p>The artefacts reproduced with this document are the artefacts of record from the two runs. For the 18 December 2026 run: the six vector fixture, the c1, c2 and c3 receipts from the shared bundle, the raw runner output, and the produced results. For the 22 December 2026 cases: the authorised baseline effect, the mutated effect payloads for cases 1 and 2 (byte identical, SHA-256 47264b3c63b04026596ab10a1e3ff8f38c1ff3d99c3b3dec485740086e01c992), and the unsealed observation record for case 3. The digest rule for the 2026-12-22 artefacts is SHA-256 over the exact bytes of the single line UTF-8 JSON artefact, with no signature field present. All effects in all artefacts are synthetic test material and describe no real world transaction.</p>
+
+</body>
+</html>
