@@ -11,6 +11,7 @@ MANIFEST = ROOT / "RELEASE_MANIFEST.json"
 RECEIPT = ROOT / "PUBLIC_EXPORT_RECEIPT.json"
 BOUNDARY = ROOT / "PUBLIC_BOUNDARY.json"
 TRUST = ROOT / "attestation" / "TRUST_POLICY.json"
+RESEARCH = "conformance/RESEARCH_EVIDENCE_MANIFEST.json"
 
 NON_PAYLOAD_FILES = {
     "README.md",
@@ -30,6 +31,8 @@ NON_PAYLOAD_FILES = {
     "conformance/SCOPE.txt",
     "conformance/run_conformance.py",
     "conformance/verify_public_release.py",
+    RESEARCH,
+    "conformance/test_public_research_evidence.py",
     "conformance/model_adapter_runner.py",
     "conformance/multi_permit_explorer.py",
     "conformance/observed_runtime.py",
@@ -100,6 +103,41 @@ def valid_hex64(value: object) -> bool:
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
+def verify_research_evidence(tracked: set[str], payload: set[str]) -> set[str]:
+    """Mirror research is separately inventoried, never part of the signed payload."""
+    if RESEARCH not in tracked:
+        fail("research evidence inventory must be tracked in the public mirror")
+    inventory = load(ROOT / RESEARCH)
+    if inventory.get("schema_version") != 1 or inventory.get("status") != "UNSIGNED_RESEARCH_EVIDENCE":
+        fail("invalid research evidence inventory")
+    base = inventory.get("observed_at_commit")
+    if not isinstance(base, str) or len(base) != 40 or any(c not in "0123456789abcdef" for c in base):
+        fail("research evidence inventory requires source commit reference")
+    entries = inventory.get("files")
+    if not isinstance(entries, list) or not entries:
+        fail("research evidence inventory requires explicit files")
+    evidence: set[str] = set()
+    for item in entries:
+        if not isinstance(item, dict):
+            fail("invalid research evidence entry")
+        path, digest = item.get("path"), item.get("sha256")
+        if not isinstance(path, str) or not valid_hex64(digest):
+            fail("research evidence entry requires path and sha256")
+        if (not path.startswith(("conformance/authdiff/", "conformance/nti-161/"))
+                or any(part in ("", ".", "..") for part in path.split("/"))
+                or path in payload or path in NON_PAYLOAD_FILES or path in evidence):
+            fail(f"invalid or overlapping research evidence path: {path}")
+        if path not in tracked:
+            fail(f"research evidence not tracked: {path}")
+        target = ROOT / path
+        if target.is_symlink() or not target.is_file():
+            fail(f"research evidence missing or not a regular file: {path}")
+        if sha256(target) != digest:
+            fail(f"research evidence hash mismatch: {path}")
+        evidence.add(path)
+    return evidence
+
+
 def main() -> None:
     manifest = load(MANIFEST)
     receipt = load(RECEIPT)
@@ -138,10 +176,12 @@ def main() -> None:
             fail(f"hash mismatch: {path}")
         listed.add(path)
 
-    for path in tracked:
-        if path in listed or path in NON_PAYLOAD_FILES:
+    research = verify_research_evidence(tracked, listed)
+    for path in sorted(tracked):
+        if path in listed or path in NON_PAYLOAD_FILES or path in research:
             continue
-        fail(f"tracked file is neither manifested payload nor explicit verification infrastructure: {path}")
+        fail(f"unclassified tracked file: {path}")
+    print(f"PASS: {len(research)} UNSIGNED research evidence files match mirror inventory; not release-attested")
 
     root = payload_root(entries)
     expected_root = manifest.get("root_digest")
