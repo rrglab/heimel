@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Digest terminology at REHT, clarified 25 December 2026</title>
+<style>
+  body { font-family: Georgia, 'Times New Roman', serif; color: #000; line-height: 1.25; max-width: 760px; margin: 24px auto; padding: 0 20px; font-size: 15px; }
+  h1 { font-size: 21px; line-height: 1.15; margin: 0 0 4px 0; }
+  h2 { font-size: 16px; line-height: 1.15; margin: 18px 0 4px 0; }
+  p { margin: 4px 0; }
+  .meta { color: #333; margin-bottom: 10px; }
+  .mono { font-family: 'Courier New', monospace; font-size: 13px; word-break: break-all; }
+  .box { background: #fafafa; border: 1px solid #ccc; padding: 8px 12px; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<h1>Digest terminology at REHT</h1>
+<p class="meta">Clarified 25 December 2026. REHT Research Group. Companion note to the NTI issue #161 finding published in this directory.</p>
+
+<p>REHT uses two digests under two names, and they are not interchangeable.</p>
+
+<h2>Effect digest</h2>
+<p>SHA-256, hex, over the canonical JSON of the effect: keys sorted, separators (',',':'), UTF-8, ensure_ascii=false. This is the digest carried in permits and receipts and compared across implementations. The authorised effect in the shared six-vector fixture (reht-receipt-vectors/0.1) has effect digest <span class="mono">595fed117dd510e0bf2206473cef44c8db6d19919ebe9002a8de88967bf1b0f1</span>.</p>
+
+<h2>Artefact digest</h2>
+<p>SHA-256 over the exact bytes of an artefact as issued: single-line UTF-8 JSON, no trailing newline, no signature field. This pins artefacts of record; it is the rule behind the observer cases of 22 December 2026, whose artefact digests are <span class="mono">47264b3c63b04026596ab10a1e3ff8f38c1ff3d99c3b3dec485740086e01c992</span> (the mutated effect as delivered) and <span class="mono">f88aab6781002fe3314f232141b32e40dfdbf890058860e545607a3c7787fcde</span> (the authorised baseline effect).</p>
+
+<div class="box">
+<p>A value computed under one rule must not be presented as a value under the other.</p>
+</div>
+
+<p>Stated to the WIMSE interop thread on 25 December 2026; this note is the standing reference on REHT's own surface.</p>
+
+</body>
+</html>
