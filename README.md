@@ -76,7 +76,9 @@ Start with:
 - `reference/adapter.py`
 - `spec/formal/`
 
-The release verifier is:
+The mirror verifier checks the original signed payload and the separate unsigned research inventory. The AuthDiff and NTI #161 archives are historical research evidence, not part of the signed v0.2.0 payload or a new release. Their recorded hashes attest only to byte integrity against the mirror inventory, not reproduction, provenance attestation or production qualification. The original release signature and manifest are unchanged.
+
+The mirror verifier is:
 
 ```bash
 python conformance/verify_public_release.py

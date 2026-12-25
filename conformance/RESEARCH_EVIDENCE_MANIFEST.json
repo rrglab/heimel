@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "status": "UNSIGNED_RESEARCH_EVIDENCE",
+  "observed_at_commit": "3bc971257957c91072cf32997007c3ddc2565182",
+  "files": [
+    {
+      "path": "conformance/authdiff/EXPECTATIONS.md",
+      "sha256": "77a553b40a2a95335e0b842d59768964739ee49836e77b98f82d1b212753c584"
+    },
+    {
+      "path": "conformance/authdiff/REPORT.html",
+      "sha256": "edbbbbda6f48f993db65fa7024e8171be821b4270dd9b4486fb1a521d1c0629d"
+    },
+    {
+      "path": "conformance/authdiff/SCOPE.txt",
+      "sha256": "dfac8f6bd6aaa594ffa89f28d21c551134a21e1a40198e44e3e34a6249d3cf0f"
+    },
+    {
+      "path": "conformance/authdiff/authdiff_harness.py",
+      "sha256": "84e4c35bc1e435e6f13efbe331e110e580777cb1d798447da78911c25253d821"
+    },
+    {
+      "path": "conformance/authdiff/authdiff_harness_part2.py",
+      "sha256": "9259f96754aabdf3565d9e6bca572a01be77854a837c64f233001a1032dacbb0"
+    },
+    {
+      "path": "conformance/authdiff/results-part1.json",
+      "sha256": "2bd65eeb08a887c6de0696414981c0ecf56561a875e611515aa03edbe60f7e36"
+    },
+    {
+      "path": "conformance/authdiff/results-part2.json",
+      "sha256": "896891601d0ba9ecb86f5329f3360299a40b5d010b44f279784cd90078fab0d0"
+    },
+    {
+      "path": "conformance/nti-161/DIGESTS.html",
+      "sha256": "1cf33349c3c7151acb9edb75e169982574afadc16391bb7bf807058a39f6de89"
+    },
+    {
+      "path": "conformance/nti-161/FINDING.html",
+      "sha256": "17e8a57605e805b847b0ae2251247f2c4890d450df5be8ffb62a234cdcb9b211"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/njal-c1-mutated-after-signing.json",
+      "sha256": "c415b4410c53896f3493573ff4f5c17675e1eba759356b3cb1f50c073a628e6c"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/njal-c2-signed-over-mutation.json",
+      "sha256": "1285502d297e9ab7d6e99a03f116415aa97d12054c7458bf9bd7bac4907e704a"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/njal-c3-authorized-retry.json",
+      "sha256": "3d6d35b7be8c3ff651e7f44c59a1d60fa6e5d5352789ba4022f90064743fb97b"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/reht-six-vectors.fixture.json",
+      "sha256": "ac9e875603b03dc8eb675840b7ac16b3ceb88b9862a9d6dac274f742660e9116"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/results.json",
+      "sha256": "2fa75c40f7a6983524b8cdcf43ffda81672630a0b313af53799bf40234da5935"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/run-all-stdout.txt",
+      "sha256": "2af7df51e8c2a1ef99b1af5c4b855f9f5a23d2e32a2022330149d6de2417f01e"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/run-results.json",
+      "sha256": "89f0fe6ae291047fb14e29ae60b7d4e2071ba69a99bbd9f1137f12a0da542579"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-22-observer-cases/case1-mutated-effect.json",
+      "sha256": "47264b3c63b04026596ab10a1e3ff8f38c1ff3d99c3b3dec485740086e01c992"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-22-observer-cases/case2-authorised-baseline-effect.json",
+      "sha256": "f88aab6781002fe3314f232141b32e40dfdbf890058860e545607a3c7787fcde"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-22-observer-cases/case2-mutated-effect.json",
+      "sha256": "47264b3c63b04026596ab10a1e3ff8f38c1ff3d99c3b3dec485740086e01c992"
+    },
+    {
+      "path": "conformance/nti-161/artifacts/2026-12-22-observer-cases/case3-observation-unsealed.json",
+      "sha256": "023d60fe2b33a4fdde5121f430d4583349ccc26a1e74f1a504975dd75c0e88f1"
+    }
+  ]
+}
