@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "status": "UNSIGNED_RESEARCH_EVIDENCE",
-  "observed_at_commit": "75a2b27efa2fb39b7d2c142d898c87b3cfa11c9d",
+  "observed_at_commit": "39828d9b2b2eeaa5f0899889f4131fabdcb1e18d",
   "files": [
     {
       "path": "conformance/authdiff/EXPECTATIONS.md",
@@ -33,7 +33,7 @@
     },
     {
       "path": "conformance/nti-161/DIGESTS.html",
-      "sha256": "1cf33349c3c7151acb9edb75e169982574afadc16391bb7bf807058a39f6de89"
+      "sha256": "8f16b82d9eac3afe4b8fc808b270277a5f27378286eb2c00a39fb5a070bb3ff2"
     },
     {
       "path": "conformance/nti-161/FINDING.html",
