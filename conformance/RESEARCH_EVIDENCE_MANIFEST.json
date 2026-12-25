@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "status": "UNSIGNED_RESEARCH_EVIDENCE",
-  "observed_at_commit": "3bc971257957c91072cf32997007c3ddc2565182",
+  "observed_at_commit": "75a2b27efa2fb39b7d2c142d898c87b3cfa11c9d",
   "files": [
     {
       "path": "conformance/authdiff/EXPECTATIONS.md",
@@ -37,7 +37,7 @@
     },
     {
       "path": "conformance/nti-161/FINDING.html",
-      "sha256": "17e8a57605e805b847b0ae2251247f2c4890d450df5be8ffb62a234cdcb9b211"
+      "sha256": "5a8a14bc4d9ab7b1210abd94c70cffc86a812981cc908c174dae320fa6f7d0e5"
     },
     {
       "path": "conformance/nti-161/artifacts/2026-12-18-reciprocal/njal-c1-mutated-after-signing.json",
